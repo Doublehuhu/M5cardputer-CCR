@@ -35,8 +35,8 @@
 - **交互**: `;` `,` `.` `/` 导航命令 (↑←↓→), Enter 执行, 0-9 直接触发
 - **UI**: 顶栏 14px (状态+电量), 中央 97px (大字橙色状态), 底栏 24px (命令标签)
 - **命令**: 10 条预设，单页 5 条，`,/` 翻页
-- **状态同步**: 宿主通过 STATUS(0x81) 同步 Claude Code 状态到 Cardputer
-- **ECC 集成**: 命令写入 `/tmp/ccr-cmd`，需配合 Claude Code 监听脚本使用
+- **状态同步**: 宿主 `npm run dev` 通过 Serial 同步 CC 状态到 Cardputer
+- **命令注入**: 宿主通过 osascript 注入按键到 Claude Code 会话
 
 ---
 
@@ -117,3 +117,4 @@ Arduino IDE → **Tools → Manage Libraries** 搜索并安装：
 | 2026-04-28 | 开发环境从 PlatformIO 迁移到 Arduino IDE |
 | 2026-04-28 | Phase 1 测试通过（5/5），修复屏幕闪烁问题 |
 | 2026-04-28 | Phase 2 实现：新 UI + 键盘导航 + 命令执行 |
+| 2026-04-28 | HID 方案回退，保留 Serial + osascript 宿主模式 |

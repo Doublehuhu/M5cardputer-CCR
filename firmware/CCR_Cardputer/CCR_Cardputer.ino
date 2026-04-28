@@ -66,7 +66,6 @@ static void drawTopBar() {
     M5Cardputer.Display.fillRect(0, 0, w, TOP_H, TFT_BLACK);
     M5Cardputer.Display.setTextSize(1);
 
-    // Connection dot + label (left)
     if (connected) {
         M5Cardputer.Display.setTextColor(TFT_GREEN, TFT_BLACK);
     } else {
@@ -75,7 +74,6 @@ static void drawTopBar() {
     M5Cardputer.Display.setCursor(3, 4);
     M5Cardputer.Display.print("CCR");
 
-    // Battery (right)
     if (batteryLevel >= 0) {
         M5Cardputer.Display.setTextColor(TFT_WHITE, TFT_BLACK);
         M5Cardputer.Display.setCursor(w - 42, 4);
@@ -88,44 +86,28 @@ static void drawTopBar() {
 // ── Center: large Claude Code status ───────────────────────────
 static void drawCenter() {
     int w = M5Cardputer.Display.width();
-
-    // Clear center area
     M5Cardputer.Display.fillRect(0, CENTER_Y, w, CENTER_H, TFT_BLACK);
 
-    // Map status to text + color
     const char* text;
     uint16_t color;
     switch (ccStatus) {
         case CCR_STATUS_IDLE:
-            text = "IDLE";
-            color = TFT_DARKGREY;
-            break;
+            text = "IDLE";   color = TFT_DARKGREY; break;
         case CCR_STATUS_THINKING:
-            text = "THINKING";
-            color = 0xFC60;  // Orange #FF6B2B approx on RGB565
-            break;
+            text = "THINKING"; color = 0xFC60; break;
         case CCR_STATUS_STREAMING:
-            text = "STREAMING";
-            color = 0xFC60;
-            break;
+            text = "STREAMING"; color = 0xFC60; break;
         case CCR_STATUS_ERROR:
-            text = "ERROR";
-            color = TFT_RED;
-            break;
+            text = "ERROR";  color = TFT_RED; break;
         case CCR_STATUS_WAITING:
-            text = "WAITING";
-            color = TFT_YELLOW;
-            break;
+            text = "WAITING"; color = TFT_YELLOW; break;
         default:
-            text = "IDLE";
-            color = TFT_DARKGREY;
-            break;
+            text = "IDLE";   color = TFT_DARKGREY; break;
     }
 
-    // Large centered text
     M5Cardputer.Display.setTextColor(color, TFT_BLACK);
     M5Cardputer.Display.setTextSize(4);
-    int tw = strlen(text) * 24;   // ~24px per char at size 4
+    int tw = strlen(text) * 24;
     int tx = (w - tw) / 2;
     int ty = CENTER_Y + (CENTER_H - 32) / 2;
     M5Cardputer.Display.setCursor(tx, ty);
@@ -140,20 +122,17 @@ static void drawBottomBar() {
     M5Cardputer.Display.fillRect(0, y, w, BOT_H, TFT_BLACK);
     M5Cardputer.Display.setTextSize(1);
 
-    // ── Page indicator ──
-    // Show arrows if there are more pages
-    M5Cardputer.Display.setTextColor(0x7BEF, TFT_BLACK);  // dim grey
+    M5Cardputer.Display.setTextColor(0x7BEF, TFT_BLACK);
     if (cmdPage > 0) {
         M5Cardputer.Display.setCursor(0, y + 8);
         M5Cardputer.Display.print("<");
     }
 
-    // ── Command tags ──
     int startIdx = cmdPage * CMDS_PER_PAGE;
     int endIdx = startIdx + CMDS_PER_PAGE;
     if (endIdx > CMD_COUNT) endIdx = CMD_COUNT;
 
-    int tagW = 46;  // each tag width
+    int tagW = 46;
     int startX = cmdPage > 0 ? 8 : 2;
 
     for (int i = startIdx; i < endIdx; i++) {
@@ -161,7 +140,6 @@ static void drawBottomBar() {
         int tx = startX + ci * tagW;
         bool isSel = (i == selectedCmd);
 
-        // Tag background
         if (isSel) {
             M5Cardputer.Display.fillRect(tx, y + 3, tagW - 2, BOT_H - 6, 0xFC60);
             M5Cardputer.Display.setTextColor(TFT_BLACK, 0xFC60);
@@ -176,7 +154,6 @@ static void drawBottomBar() {
         M5Cardputer.Display.print(cmdLabels[i]);
     }
 
-    // Right arrow
     if (cmdPage < (CMD_COUNT - 1) / CMDS_PER_PAGE) {
         M5Cardputer.Display.setTextColor(0x7BEF, TFT_BLACK);
         M5Cardputer.Display.setCursor(w - 8, y + 8);
@@ -228,18 +205,14 @@ static void handleKeyboard() {
             case ';':  // up
                 if (selectedCmd > 0) {
                     selectedCmd--;
-                    if (selectedCmd < cmdPage * CMDS_PER_PAGE) {
-                        cmdPage--;
-                    }
+                    if (selectedCmd < cmdPage * CMDS_PER_PAGE) cmdPage--;
                 }
                 bottomBarDirty = true;
                 return;
             case '.':  // down
                 if (selectedCmd < CMD_COUNT - 1) {
                     selectedCmd++;
-                    if (selectedCmd >= (cmdPage + 1) * CMDS_PER_PAGE) {
-                        cmdPage++;
-                    }
+                    if (selectedCmd >= (cmdPage + 1) * CMDS_PER_PAGE) cmdPage++;
                 }
                 bottomBarDirty = true;
                 return;
@@ -277,7 +250,6 @@ void setup() {
     M5Cardputer.Display.setRotation(1);
     M5Cardputer.Display.fillScreen(TFT_BLACK);
 
-    // Initial boot screen (full redraw will replace this)
     M5Cardputer.Display.setTextColor(TFT_WHITE, TFT_BLACK);
     M5Cardputer.Display.setTextSize(2);
     M5Cardputer.Display.setCursor(50, 50);
@@ -316,7 +288,6 @@ void loop() {
                 }
                 break;
             case CCR_MSG_NOTIFY:
-                // Show notification for a brief moment — for now, redraw center
                 centerDirty = true;
                 break;
             default:
@@ -351,17 +322,8 @@ void loop() {
     // ── Keyboard ──
     handleKeyboard();
 
-    // ── Screen updates (draw only what changed) ──
-    if (topBarDirty) {
-        drawTopBar();
-        topBarDirty = false;
-    }
-    if (centerDirty) {
-        drawCenter();
-        centerDirty = false;
-    }
-    if (bottomBarDirty) {
-        drawBottomBar();
-        bottomBarDirty = false;
-    }
+    // ── Screen updates ──
+    if (topBarDirty)    { drawTopBar();    topBarDirty = false; }
+    if (centerDirty)    { drawCenter();    centerDirty = false; }
+    if (bottomBarDirty) { drawBottomBar(); bottomBarDirty = false; }
 }
