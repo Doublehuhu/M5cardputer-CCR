@@ -1,0 +1,31 @@
+{
+  "serial": {
+    "baud": 115200,
+    "autoScan": true,
+    "portPattern": "usbmodem|wchusbserial|ttyACM|ttyUSB"
+  },
+  "wifi": {
+    "enabled": false,
+    "port": 8181
+  },
+  "claude": {
+    "path": "claude",
+    "autoRestart": true
+  },
+  "commands": [
+    { "id": 0, "label": "PLAN",  "command": "/everything-claude-code:plan" },
+    { "id": 1, "label": "REVW",  "command": "/everything-claude-code:code-review" },
+    { "id": 2, "label": "FIX",   "command": "/everything-claude-code:build-error-resolver" },
+    { "id": 3, "label": "CMT",   "command": "/everything-claude-code:prp-commit" },
+    { "id": 4, "label": "TEST",  "command": "/everything-claude-code:tdd" },
+    { "id": 5, "label": "SMPL",  "command": "/everything-claude-code:simplify" },
+    { "id": 6, "label": "RFCT",  "command": "/everything-claude-code:refactor" },
+    { "id": 7, "label": "STAT",  "command": "echo 'CCR v0.2.0 - ECC ready'" },
+    { "id": 8, "label": "UNDO",  "command": "git checkout -- . && echo 'reverted'" },
+    { "id": 9, "label": "CSTM",  "command": "date" }
+  ],
+  "display": {
+    "brightness": 100,
+    "timeout": 300
+  }
+}

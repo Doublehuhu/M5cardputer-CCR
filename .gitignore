@@ -1,0 +1,31 @@
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+build/
+
+# Arduino IDE
+build-*/
+*.ino.hex
+*.ino.bin
+*.ino.elf
+
+# Node
+node_modules/
+dist/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Config (local user config)
+host/config/local.json
+
+# Serial logs
+*.log
