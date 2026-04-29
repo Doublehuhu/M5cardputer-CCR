@@ -2,11 +2,13 @@
 
 import { Command } from 'commander';
 import { exec } from 'child_process';
-import { readFileSync } from 'fs';
+import { readFileSync, watchFile } from 'fs';
 import { join } from 'path';
 import { SerialManager } from './serial';
 import { ProtocolParser, serialize } from './protocol';
 import { MsgType, StatusCode, NotifyType, type AppConfig } from './types';
+
+const STATUS_FILE = '/tmp/ccr-status.json';
 
 function loadConfig(): AppConfig {
   const raw = readFileSync(join(__dirname, '..', 'config', 'default.json'), 'utf-8');
@@ -73,6 +75,7 @@ program
 
     try {
       await serial.connect();
+      startStatusMonitor(serial);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       console.error('Failed to connect:', msg);
@@ -100,6 +103,38 @@ function sendNotify(serial: SerialManager, type: NotifyType, text: string): void
   Buffer.from(text).copy(payload, 1);
   const buf = serialize(MsgType.NOTIFY, payload);
   serial.write(buf).catch((e: Error) => console.error('Write error:', e));
+}
+
+function statusStringToCode(s: string): StatusCode | null {
+  switch (s) {
+    case 'IDLE': return StatusCode.IDLE;
+    case 'THINKING': return StatusCode.THINKING;
+    case 'STREAMING': return StatusCode.STREAMING;
+    case 'ERROR': return StatusCode.ERROR;
+    case 'WAITING': return StatusCode.WAITING;
+    default: return null;
+  }
+}
+
+let lastStatusTs = 0;
+
+function startStatusMonitor(serial: SerialManager): void {
+  watchFile(STATUS_FILE, { interval: 500 }, (curr) => {
+    if (curr.mtimeMs <= lastStatusTs) return;
+    lastStatusTs = curr.mtimeMs;
+
+    try {
+      const raw = readFileSync(STATUS_FILE, 'utf-8');
+      const data = JSON.parse(raw) as { status: string; ts: number };
+      const code = statusStringToCode(data.status);
+      if (code !== null) {
+        console.log(`[Status] Claude Code → ${data.status}`);
+        sendStatus(serial, code);
+      }
+    } catch {
+      // file missing or malformed — ignore
+    }
+  });
 }
 
 // Inject keystrokes into frontmost app (macOS) — sends a Claude Code slash command
@@ -146,14 +181,12 @@ function handlePacket(
       const isSlash = cmdDef.command.startsWith('/');
       console.log(`[CMD] #${cmdId} "${cmdDef.label}" → ${cmdDef.command}${isSlash ? ' [inject]' : ' [shell]'}`);
 
-      sendStatus(serial, StatusCode.THINKING);
-
       if (isSlash) {
         // Slash command → inject keystrokes into Claude Code
+        // Status is managed by Claude Code hooks (UserPromptSubmit→THINKING, Stop→IDLE)
         injectSlashCommand(cmdDef.command)
           .then(() => {
             sendNotify(serial, NotifyType.SUCCESS, `Sent: ${cmdDef.command}`);
-            sendStatus(serial, StatusCode.IDLE);
           })
           .catch((err: Error) => {
             console.error(`[CMD] Inject failed: ${err.message}`);

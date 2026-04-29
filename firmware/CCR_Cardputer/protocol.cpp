@@ -94,6 +94,9 @@ bool protocolRead(uint8_t* outType, uint8_t* outData, uint16_t* outLen) {
                 if (b == CCR_ETX) {
                     *outType = rxType;
                     *outLen = rxLen;
+                    if (outData && rxLen > 0) {
+                        memcpy(outData, rxData, rxLen);
+                    }
                     return true;
                 }
                 break;
