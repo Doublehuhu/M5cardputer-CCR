@@ -9,7 +9,14 @@ export const enum MsgType {
   CMD_ACK     = 0x83,
   CMD_EXEC    = 0x84,
   CONFIG      = 0x85,
-  PROGRESS    = 0x87,
+  PROGRESS      = 0x87,
+  CONFIRM       = 0x88,
+  CONFIRM_RESP  = 0x89,
+}
+
+export const enum ConfirmResponse {
+  NO  = 0x00,
+  YES = 0x01,
 }
 
 export const enum StatusCode {

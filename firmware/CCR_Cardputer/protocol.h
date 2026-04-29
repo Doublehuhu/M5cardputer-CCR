@@ -22,6 +22,8 @@
 #define CCR_MSG_CMD_EXEC     0x84  // Execute predefined command
 #define CCR_MSG_CONFIG       0x85  // Config key-value pair
 #define CCR_MSG_PROGRESS     0x87  // Progress (percent + text)
+#define CCR_MSG_CONFIRM      0x88  // Host→Cardputer: Enter confirm mode
+#define CCR_MSG_CONFIRM_RESP 0x89  // Cardputer→Host: User YES/NO response
 
 // ── Status Codes ───────────────────────────────────────────────
 #define CCR_STATUS_IDLE       0x00
@@ -35,6 +37,8 @@
 #define CCR_NOTIFY_SUCCESS    0x01
 #define CCR_NOTIFY_WARNING    0x02
 #define CCR_NOTIFY_ERROR      0x03
+#define CCR_CONFIRM_NO        0x00
+#define CCR_CONFIRM_YES       0x01
 
 // ── Special Key Codes ──────────────────────────────────────────
 #define CCR_KEY_ENTER         0x0A

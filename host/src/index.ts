@@ -6,7 +6,7 @@ import { readFileSync, watchFile } from 'fs';
 import { join } from 'path';
 import { SerialManager } from './serial';
 import { ProtocolParser, serialize } from './protocol';
-import { MsgType, StatusCode, NotifyType, type AppConfig } from './types';
+import { MsgType, StatusCode, NotifyType, ConfirmResponse, type AppConfig } from './types';
 
 const STATUS_FILE = '/tmp/ccr-status.json';
 
@@ -130,6 +130,17 @@ function startStatusMonitor(serial: SerialManager): void {
       if (code !== null) {
         console.log(`[Status] Claude Code → ${data.status}`);
         sendStatus(serial, code);
+
+        // Auto-trigger confirm mode when WAITING
+        if (code === StatusCode.WAITING) {
+          const prompt = 'Claude Code needs input?';
+          const promptBuf = Buffer.from(prompt, 'utf-8');
+          const pkt = Buffer.alloc(1 + promptBuf.length);
+          pkt[0] = promptBuf.length;
+          promptBuf.copy(pkt, 1);
+          const buf = serialize(MsgType.CONFIRM, pkt);
+          serial.write(buf).catch((e: Error) => console.error('Write error:', e));
+        }
       }
     } catch {
       // file missing or malformed — ignore
@@ -144,6 +155,23 @@ function injectSlashCommand(command: string): Promise<string> {
     const cmd =
       `osascript` +
       ` -e 'tell application "System Events" to keystroke "${command}"'` +
+      ` -e 'tell application "System Events" to keystroke return'`;
+    exec(cmd, (error, stdout, stderr) => {
+      if (error) {
+        reject(new Error(stderr || error.message));
+      } else {
+        resolve(stdout.trim());
+      }
+    });
+  });
+}
+
+// Inject a single key + Return into frontmost app (macOS)
+function injectKey(key: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const cmd =
+      `osascript` +
+      ` -e 'tell application "System Events" to keystroke "${key}"'` +
       ` -e 'tell application "System Events" to keystroke return'`;
     exec(cmd, (error, stdout, stderr) => {
       if (error) {
@@ -170,6 +198,21 @@ function handlePacket(
     case MsgType.CMD_EXEC: {
       if (pkt.payload.length < 1) break;
       const cmdId = pkt.payload[0];
+
+      // Manual confirm mode trigger (key 'm' on Cardputer)
+      if (cmdId === 99) {
+        console.log('[Confirm] Manual trigger → entering confirm mode');
+        sendStatus(serial, StatusCode.WAITING);
+        const prompt = 'Manual confirm — tilt or press key';
+        const promptBuf = Buffer.from(prompt, 'utf-8');
+        const pkt = Buffer.alloc(1 + promptBuf.length);
+        pkt[0] = promptBuf.length;
+        promptBuf.copy(pkt, 1);
+        const buf = serialize(MsgType.CONFIRM, pkt);
+        serial.write(buf).catch((e: Error) => console.error('Write error:', e));
+        break;
+      }
+
       const cmdDef = config.commands.find((c) => c.id === cmdId);
 
       if (!cmdDef) {
@@ -212,6 +255,24 @@ function handlePacket(
           sendStatus(serial, StatusCode.IDLE);
         });
       }
+      break;
+    }
+
+    case MsgType.CONFIRM_RESP: {
+      if (pkt.payload.length < 1) break;
+      const resp = pkt.payload[0];
+      const key = resp === ConfirmResponse.YES ? 'y' : 'n';
+      console.log(`[Confirm] → ${resp === ConfirmResponse.YES ? 'YES' : 'NO'} (injecting '${key}')`);
+      injectKey(key)
+        .then(() => {
+          sendNotify(serial, NotifyType.INFO, `Confirm: ${key}`);
+          sendStatus(serial, StatusCode.IDLE);
+        })
+        .catch((err: Error) => {
+          console.error(`[Confirm] Inject failed: ${err.message}`);
+          sendNotify(serial, NotifyType.ERROR_, `Confirm inject failed`);
+          sendStatus(serial, StatusCode.IDLE);
+        });
       break;
     }
 
